@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 3. 實作複製功能
     button.addEventListener("click", async () => {
       // 取得 code 標籤內的純文字
-      const code = block.querySelector("code").innerText;
+      const code = block.querySelector("code")?.innerText || block.innerText;
       try {
         await navigator.clipboard.writeText(code);
         button.innerText = "Copied!";

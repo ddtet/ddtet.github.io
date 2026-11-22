@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>
+      不想只做一份 PPT：尾牙活動投影系統的技術選型與取捨 | 佑勳的技術筆記、分享
+    </title>
+
+    
+
+    <!-- SEO -->
+    <link rel="canonical" href="https://blog.ddtet.me/2026/11/22/event-projection-webapp-decision/" />
+    <meta name="description" content="面對一般餐廳場地的限制，如何為尾牙活動打造一套更靈活的投影與抽獎控制方案？本文記錄從藍牙遙控轉向區網 Web App 與 WebSocket 的技術選型歷程，以及在連線規模、Wi-Fi 風險、角色切分與 MVP 開發策略上的權衡與取捨。" />
+    <meta name="keywords" content="技術選型,架構設計,決策思維,WebSocket,Web App,MVP" />
+
+    <!-- Open Graph -->
+    <meta property="og:type"        content="article" />
+    <meta property="og:title"       content="不想只做一份 PPT：尾牙活動投影系統的技術選型與取捨 | 佑勳的技術筆記、分享" />
+    <meta property="og:description" content="面對一般餐廳場地的限制，如何為尾牙活動打造一套更靈活的投影與抽獎控制方案？本文記錄從藍牙遙控轉向區網 Web App 與 WebSocket 的技術選型歷程，以及在連線規模、Wi-Fi 風險、角色切分與 MVP 開發策略上的權衡與取捨。" />
+    <meta property="og:url"         content="https://blog.ddtet.me/2026/11/22/event-projection-webapp-decision/" />
+    
+    <meta property="og:site_name"   content="佑勳的技術筆記、分享" />
+    <meta property="og:locale"      content="zh-TW" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card"        content="summary" />
+    <meta name="twitter:title"       content="不想只做一份 PPT：尾牙活動投影系統的技術選型與取捨 | 佑勳的技術筆記、分享" />
+    <meta name="twitter:description" content="面對一般餐廳場地的限制，如何為尾牙活動打造一套更靈活的投影與抽獎控制方案？本文記錄從藍牙遙控轉向區網 Web App 與 WebSocket 的技術選型歷程，以及在連線規模、Wi-Fi 風險、角色切分與 MVP 開發策略上的權衡與取捨。" />
+    
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="/css/main.css" />
+  <meta name="generator" content="Hexo 7.3.0"></head>
+  <body>
+    <!-- 頁首 -->
+    <header class="site-header">
+  <div class="header-container">
+    <div class="site-brand">
+      
+      <span class="site-title"><a href="/">佑勳的技術筆記、分享</a></span>
+      
+    </div>
+
+    <div class="nav-container">
+      <nav class="main-nav">
+        <ul>
+          
+          <li>
+            <a class="main-nav-link" href="/"
+              >首頁</a
+            >
+          </li>
+          
+          <li>
+            <a class="main-nav-link" href="/archives"
+              >歸檔</a
+            >
+          </li>
+          
+          <li>
+            <a class="main-nav-link" href="/about"
+              >關於我</a
+            >
+          </li>
+          
+        </ul>
+      </nav>
+      <button
+        id="theme-toggle"
+        class="theme-toggle"
+        aria-label="Toggle Dark Mode"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <button class="nav-toggle" aria-label="Toggle navigation">
+      <span class="nav-toggle-icon"></span>
+    </button>
+  </div>
+</header>
+
+    <main class="container" id="main-content">
+      <!-- 主內容 -->
+      <article class="post-content">
+  <header class="post-header">
+    <h1 class="post-title">不想只做一份 PPT：尾牙活動投影系統的技術選型與取捨</h1>
+    <div class="article-meta">
+  <!-- 顯示分類 -->
+  
+  <div class="meta-group category-group">
+    
+    <a class="category-link" href="/categories/%E8%81%B7%E6%B6%AF%E5%BF%83%E5%BE%97/"
+      >職涯心得</a
+    >
+    
+    <span class="category-separator">/</span>
+     
+    <a class="category-link" href="/categories/%E8%81%B7%E6%B6%AF%E5%BF%83%E5%BE%97/%E6%B1%BA%E7%AD%96%E7%B4%80%E9%8C%84/"
+      >決策紀錄</a
+    >
+     
+  </div>
+  
+  <!-- 建立時間 -->
+  <div class="create-date">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="meta-icon"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+      <line x1="16" y1="2" x2="16" y2="6"></line>
+      <line x1="8" y1="2" x2="8" y2="6"></line>
+      <line x1="3" y1="10" x2="21" y2="10"></line>
+    </svg>
+    2026-11-22 23:28:55
+  </div>
+  <!-- 顯示標籤 -->
+  
+  <div class="meta-group">
+    
+    <a class="tag-link" href="/tags/%E6%8A%80%E8%A1%93%E9%81%B8%E5%9E%8B/">#技術選型</a>
+    
+    <a class="tag-link" href="/tags/%E6%9E%B6%E6%A7%8B%E8%A8%AD%E8%A8%88/">#架構設計</a>
+    
+    <a class="tag-link" href="/tags/%E6%B1%BA%E7%AD%96%E6%80%9D%E7%B6%AD/">#決策思維</a>
+    
+    <a class="tag-link" href="/tags/WebSocket/">#WebSocket</a>
+    
+    <a class="tag-link" href="/tags/Web-App/">#Web App</a>
+    
+    <a class="tag-link" href="/tags/MVP/">#MVP</a>
+    
+  </div>
+  
+</div>
+
+  </header>
+
+  <!-- 文章內容 -->
+  <div class="post-body"><p>明年度的尾牙活動選擇了與今年相同的場地，這次負責製作「投影片」的我，開始思考如何利用自己所會的東西，讓活動能進行得更順利一些。</p>
+<p>覺得這段思考歷程有被記錄的價值，因此有了這篇文章。</p>
+<h2 id="背景與需求"><a href="#背景與需求" class="headerlink" title="背景與需求"></a>背景與需求</h2><p>選擇的場地是一般的合菜餐廳，並非專用宴會廳，所以沒有規劃投影空間；聽說上次是找一面牆，直接用單槍投影。</p>
+<p>依回憶中的情境，這個場地有幾個限制：</p>
+<ol>
+<li>房間高度有限，投影畫面大致與餐桌在同一個平面，下半部容易被遮擋。</li>
+<li>餐桌是圍著吃飯的圓桌，桌距不夠拉開椅子，總會有人背對著投影畫面。</li>
+<li>沒有專屬的舞台空間，主持人與抽獎者只能站在圓桌之間勉強進行活動。</li>
+<li>抽獎與領獎的過程，也因為空間的關係變得有些混亂。</li>
+</ol>
+<p>這些限制讓我開始思考：是否有可能透過一些方式，增加資訊呈現的位置，不再只侷限於大螢幕，讓更多人有參與感？以及能否將控制者與負責投影的電腦分開，釋出更多活動能用的空間，甚至讓控制者直接坐在自己的座位上操作？</p>
+<p>既然自己是一個全端程式人，也做過一些專案的架構規劃，就不想只是做個 PPT 了事，想看看自己的能力能替這次活動加多少分。</p>
+<h2 id="最初的想法與候選方案"><a href="#最初的想法與候選方案" class="headerlink" title="最初的想法與候選方案"></a>最初的想法與候選方案</h2><p>最初閃過的念頭，是透過藍牙連結手機與電腦，在兩端建立能夠溝通的應用程式，達到用手機或平板遙控電腦的目的。之所以不選用坊間既有的遠端桌面遙控程式，單純是覺得在活動現場，看著操控者一點一點拖動滑鼠游標太落後了。能夠在其他參與者無法察覺的狀態下，控制畫面切換與背景音樂播放，才是高級的作法。</p>
+<p>不過與 AI 討論後，它提出了更好的作法：以 Web App 來取代藍牙配對這種較麻煩的底層技術。只要播放端與控制端都能連到同一個 Web Server，就能做到所有網頁能做的事情。</p>
+<p>忽然之間，思路就打開了。讓負責大螢幕投影的前端以 WebSocket 與後端連線，就能透過其他控制用的前端來操縱，無論是畫面或聲音都行，甚至還可以互動玩點小遊戲。這樣一來，就與平常在做的網站開發技術高度重疊，可行性更高也更有彈性；而且活動採區域網路進行，也不用思考太多安全與個資問題。</p>
+<p>更重要的是，比起藍牙這種不熟悉的技術，網站技術本身就支援多裝置同時連線，不需要受限於「一台主機、一支手機」的控制模式。</p>
+<h2 id="思考過程與關鍵轉折"><a href="#思考過程與關鍵轉折" class="headerlink" title="思考過程與關鍵轉折"></a>思考過程與關鍵轉折</h2><p>決定採用網站技術後，接下來便開始發想會有哪幾個不同用途的前端。當時閃過念頭的有：</p>
+<ol>
+<li>主控台：設定活動流程、輸入與會人員（可抽獎名單），並支援主持人切換當下活動階段。使用平板。</li>
+<li>主持人：設定活動階段、切換當下顯示內容，並主導抽獎流程。使用手機。</li>
+<li>與會者：同步顯示大螢幕的重點內容、簽到並接收中獎通知，以及進行遊戲互動。使用手機（少數平板）。</li>
+</ol>
+<p>將「主控台」與「主持人」分開，有幾個主要原因：</p>
+<ul>
+<li>主持人拿手機比較方便移動；但活動設定介面過於複雜，不適合小畫面操作，也容易誤觸。</li>
+<li>活動經常會出現獎項捐出或臨時增加的狀況，需要有人同步操作主控台設定，光靠主持人會忙不過來。</li>
+<li>抽獎行為經常交由抽獎者自行操作（啟動、停止），此時控制裝置不在主持人手上。</li>
+</ul>
+<p>曾考慮過再獨立出一個「抽獎者」的角色，讓主持人保有主控權，但這樣會導致主持人經常得同時拿著兩支手機，反倒不方便。因此決定先讓主持人手上的裝置兼顧兩種功能，等之後有多餘的開發時間，再單獨製作抽獎者介面，屆時要不要使用就看現場狀況決定。</p>
+<h2 id="加入硬體需求的評估"><a href="#加入硬體需求的評估" class="headerlink" title="加入硬體需求的評估"></a>加入硬體需求的評估</h2><p>無論是主控台需要的平板，還是主持人、與會者要使用的手機，都能使用個人裝置，或是找幾台開發機支援。所以真正需要評估的，是總共有多少台裝置，以及如何將它們串在一起。</p>
+<p>以所有具抽獎資格的人手一台裝置來估算，光與會者就有 80 台以上，再加上其他工作裝置，總數就接近 100 台。無論是手機還是筆記型電腦的熱點，都無法支撐這麼多連線，因此最起碼需要一台無線 AP。</p>
+<p>不過以我的經驗，並不確定 AP 要到多高的等級才能穩定支撐。雖然在這個場景中 WebSocket 的流量可能不會太大，但裝置一多就容易出現延遲，這是我最不希望發生的事——那種不確定畫面會不會照著想法走的擔心，會讓操控者的壓力一下子上升許多。</p>
+<blockquote>
+<p>而最終讓我排除「全員連線」方案的原因，在於現代人太習慣利用片段時間滑手機上網。手機一旦連上 Wi-Fi，預設會優先透過它對外連線；換言之，若使用 AP 將大家的手機串在一個區域網路中，要考量的就不只是這個 Web App 所需的流量，還得顧及所有人的上網需求，畢竟我們已經用 Wi-Fi「綁架」了他們的手機。</p>
+</blockquote>
+<blockquote>
+<p>其實也有折衷方案：將 Web App 部署在雲端，讓每個人用自己的 5G 網路連線。但一方面隱私層面需要重新評估，另一方面等於把成敗賭在餐廳旁的基地台訊號上，感覺不是一個穩妥的作法。在沒有辦法預演、做壓力測試的尾牙場合，不適合冒這種風險。</p>
+</blockquote>
+<h2 id="最終的技術選型與取捨"><a href="#最終的技術選型與取捨" class="headerlink" title="最終的技術選型與取捨"></a>最終的技術選型與取捨</h2><p>Web App 的方向不變，這是我較熟悉的領域，WebSocket 也接觸過幾次，有把握能看懂 AI 幫忙寫出來的程式碼。只要把握好狀態機的精神，確保 MVC 中 Model 的內容正確，就可以專注在 View 的美化上。</p>
+<p>角色方面，最終只留下「主控台」與「主持人」兩個角色。即使之後納入了「抽獎者」，也有機會將連線的裝置壓在筆電允許的 8 台以內，只要找到專用、不需對外連網的裝置，在私有區網內就能完成。如此一來，就能先把重心放在活動流程與抽獎流程上。</p>
+<p>而在程式開發上，則選擇採用小步快走的方式：以「投影片控制」為最小可用版本（MVP），接著一層一層疊加新功能，確保每一次調整後都是可以用來上線的版本，避免瀑布式開發一旦失敗，反而變成其他夥伴的困擾。</p>
+<p>為了專注在當前要開發的項目上，每一輪開發前，我會要求自己先列出這次要做的工作與目標；所有腦中閃過的念頭，都先用文字記錄而不實作。例如：這一輪的目標是在主控台加入「報到狀態」設定來連動抽獎名單，雖然腦中也閃過順便在名單資訊中增加職等、桌次資訊的想法，也許之後會用上，但也得壓著性子先不實作。每一輪都把時間花在刀口上，不浪費時間在還串不起來的功能上，釋出可以運作的版本才是最優先的。</p>
+<h2 id="心路歷程與回顧"><a href="#心路歷程與回顧" class="headerlink" title="心路歷程與回顧"></a>心路歷程與回顧</h2><p>作為一個接觸過不少技術的人，思考這類事情最困擾的，就是很難找到另一個也知道這麼多的人討論。還好現在有懂更多的 AI 可以對話，讓我的想法能逐漸成型，並評估各種方案的可行性與限制，好做出一些能讓其他夥伴看得到、摸得著的雛形。他們可以聚焦在使用順不順暢、還有哪些情境沒考慮到；而「能不能運作」這件事，我會處理好。</p>
+<p>與平時那種先立項、再找許多人討論的專案不同，這次的開發較多是我個人的主動嘗試，想試試自己能幫到多少，也挑戰一些夥伴們想像不到的操作方式。期望經由這樣的技術選型，搭配後續的回饋收集與討論，能給明年的尾牙帶來更好的體驗。</p>
+</div>
+</article>
+
+    </main>
+    <!-- 頁尾 -->
+    <footer class="site-footer">
+  <div class="footer-container">
+    <div class="social-links">
+        
+      <a
+        href="https://github.com/ddtet"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub"
+      >
+        <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"
+        ></path></svg
+      >
+      </a>
+      
+      <a
+        href="https://www.linkedin.com/in/ddtet/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="LinkedIn"
+      >
+        <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"
+        ></path>
+        <rect x="2" y="9" width="4" height="12"></rect>
+        <circle cx="4" cy="4" r="2"></circle></svg
+      >
+      </a>
+      
+      <a
+        href="mailto:jeffddt.et@email.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Email"
+      >
+        <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+        ></path>
+        <polyline points="22,6 12,13 2,6"></polyline></svg
+      >
+      </a>
+       
+    </div>
+    <p>
+      &copy; 2023 - 2026 Jeff Lin. All Rights
+      Reserved.
+    </p>
+    <p class="powered-by">
+      Powered by
+      <a href="https://hexo.io/" target="_blank" rel="noopener noreferrer">Hexo</a> & Theme
+      <a href="https://github.com/ddtet/blog/tree/main/themes/techRoute" target="_blank" rel="noopener noreferrer"
+        >techRoute</a
+      >
+    </p>
+  </div>
+</footer>
+
+    <script src="/js/script.js"></script>
+    <script src="/js/code-copy.js"></script>
+  </body>
+</html>
